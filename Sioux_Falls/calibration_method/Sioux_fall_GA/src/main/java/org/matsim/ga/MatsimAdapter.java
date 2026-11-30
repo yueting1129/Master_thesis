@@ -49,6 +49,7 @@ public final class MatsimAdapter {
         var genes=new Ga.Genes(values);Path output=attempt.resolve("output");
         try {
             ExecutionEnvironment.record(attempt.resolve("runtime_environment.properties"));
+            var actual=new Properties();actual.setProperty("arguments",java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments().toString());try(var w=Files.newBufferedWriter(attempt.resolve("actual_jvm_arguments.properties"))){actual.store(w,"Actual worker JVM arguments");}
             Config config=prepare(base,output,genes);
             new ConfigWriter(config).write(attempt.resolve("generated_config.xml").toString());
             verify(ConfigUtils.loadConfig(attempt.resolve("generated_config.xml").toString()),genes);
@@ -64,12 +65,6 @@ public final class MatsimAdapter {
                 Files.writeString(attempt.resolve("execution_status.txt"),"INVALID_OUTPUT\nInvalid effective output_config.xml: "+e);System.exit(2);return;
             }
             verify(effective,genes);
-            // Preserve base compression settings. Convert the archived trip stream only, after MATSim.
-            Path zst=output.resolve("output_trips.csv.zst");
-            if(!Files.exists(output.resolve("output_trips.csv"))&&!Files.exists(output.resolve("output_trips.csv.gz"))&&Files.exists(zst)) {
-                try(var reader=IOUtils.getBufferedReader(zst.toString());var writer=IOUtils.getBufferedWriter(output.resolve("output_trips.csv.gz").toString())) {reader.transferTo(writer);}
-                catch(Exception e) {Files.writeString(attempt.resolve("archival_problem.txt"),"Trip conversion failed: "+e);}
-            }
             Files.writeString(attempt.resolve("execution_status.txt"),"SUCCESS");
         } catch(Throwable failure) {
             // Unknown runtime exceptions are not guessed to be candidate-related.
@@ -79,3 +74,4 @@ public final class MatsimAdapter {
         }
     }
 }
+

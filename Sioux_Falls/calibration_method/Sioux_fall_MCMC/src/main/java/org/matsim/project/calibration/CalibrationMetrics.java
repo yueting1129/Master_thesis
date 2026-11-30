@@ -1,14 +1,13 @@
 package org.matsim.project.calibration;
 
 public final class CalibrationMetrics {
-    public static final double KL_LIMIT = 0.015;
+    public static final double KL_LIMIT = 0.015, DEVIATION_LIMIT = 0.02;
     private CalibrationMetrics() { }
-    public record Shares(double car, double pt, double walk, double sumTolerance) {
-        public Shares(double car,double pt,double walk) { this(car,pt,walk,1e-9); }
+    public record Shares(double car, double pt, double walk) {
         public Shares {
-            if (!(sumTolerance==1e-9 || sumTolerance==2e-8) || !Double.isFinite(car) || !Double.isFinite(pt) || !Double.isFinite(walk)
+            if (!Double.isFinite(car) || !Double.isFinite(pt) || !Double.isFinite(walk)
                     || car < 0 || pt < 0 || walk < 0 || car > 1 || pt > 1 || walk > 1
-                    || Math.abs(car + pt + walk - 1) > sumTolerance)
+                    || Math.abs(car + pt + walk - 1) > 1e-9)
                 throw new IllegalArgumentException("Mode shares must be a probability distribution: " + car + "," + pt + "," + walk);
         }
         public double[] values() { return new double[]{car, pt, walk}; }
@@ -16,7 +15,7 @@ public final class CalibrationMetrics {
     public record Evaluation(Shares shares, double kl, double carDeviation, double ptDeviation, double walkDeviation) {
         public double maxDeviation() { return Math.max(carDeviation, Math.max(ptDeviation, walkDeviation)); }
         public boolean klSatisfied() { return kl <= KL_LIMIT; }
-
+        public boolean deviationsSatisfied() { return maxDeviation() <= DEVIATION_LIMIT; }
         public boolean accepted() { return klSatisfied(); }
     }
     public static Evaluation evaluate(Shares observed, Shares simulated) {

@@ -29,8 +29,10 @@ public final class ABCMCMC {
     public void run(ResultManager results) throws Exception {
         String status="FAILED";
         try {
-            simulate(config.initial,0,results);
-            if(current==null) throw new IllegalStateException("Initial simulation failed or did not meet KL <= 0.015; inspect simulation_history.csv");
+            for(double[] sample:config.latinHypercube(random)) simulate(sample,0,results);
+            if(best==null || !Double.isFinite(best.evaluation.kl())) throw new IllegalStateException("No LHS result has finite KL");
+            current=best;
+            results.chain(this,current.parameters,current.simulationId,current.evaluation,false,"LHS_SELECTED");
             while(simulations<CalibrationConfig.BUDGET) {
                 if(Thread.currentThread().isInterrupted()) throw new InterruptedException("Calibration interrupted");
                 proposals++;
@@ -43,16 +45,11 @@ public final class ABCMCMC {
         } finally { results.finish(this,status,MATSimRunner.seconds(config.workflowStarted)); }
     }
     private void simulate(double[] parameters,int proposal,ResultManager results) throws Exception {
-        long started=System.nanoTime();
         simulations++;
         Attempt attempt;
-        if(proposal==0) {
-            attempt=InitialSimulation.read(config);
-            if(attempt.shares!=null) reusedSimulations=1;
-        } else {
-            newExecutions++;
-            attempt=simulator.run(simulations,parameters.clone());
-        }
+        newExecutions++;
+        attempt=simulator.run(simulations,parameters.clone());
+        simulationRuntime+=attempt.runtime;
         CalibrationMetrics.Evaluation evaluation=null;
         boolean accept=false;
         if(attempt.shares!=null) {
@@ -63,18 +60,16 @@ public final class ABCMCMC {
             update(new State(simulations,parameters,evaluation));
             if(proposal>0 && accept) accepted++;
         }
-        results.chain(this,parameters,simulations,evaluation,accept,evaluation==null ? attempt.error : accept ? "" : "KL_THRESHOLD_EXCEEDED");
-        try { results.archive(simulations,attempt); }
-        finally {
-            double elapsed=proposal==0 ? 0 : MATSimRunner.seconds(started);
-            simulationRuntime+=elapsed;
-            results.simulation(this,parameters,proposal,new Attempt(attempt.shares,elapsed,attempt.status,attempt.error,attempt.directory),evaluation,accept);
-        }
+        results.simulation(this,parameters,proposal,attempt,evaluation,accept);
+        results.chain(this,parameters,simulations,evaluation,accept,evaluation==null ? attempt.error : accept ? "" : "ACCEPTANCE_CONDITIONS_FAILED");
+        // Durable evaluation precedes archiving. Archive errors have their own immediate audit log.
+        results.archive(simulations,attempt);
     }
     public static void main(String[] args) throws Exception {
         if(args.length!=1) throw new IllegalArgumentException("Usage: ABCMCMC calibration.properties");
         CalibrationConfig config=new CalibrationConfig(Path.of(args[0]));
         MATSimRunner runner=new MATSimRunner(config);
+        OutputReader.validateTrips(config.reference,runner.delimiter);
         try(ResultManager results=new ResultManager(config,runner.delimiter,runner.lastIteration)) { new ABCMCMC(config,runner).run(results); }
     }
 }

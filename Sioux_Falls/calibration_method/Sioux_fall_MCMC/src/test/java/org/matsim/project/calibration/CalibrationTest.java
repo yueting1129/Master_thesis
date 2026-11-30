@@ -9,34 +9,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CalibrationTest {
     @TempDir Path temp;
-    @Test void compactControllerWritesCompleteTripsWithoutScenarioDumps() throws Exception {
-        var config=ConfigUtils.loadConfig("scenarios/equil/config-2026.xml");
-        config.network().setInputFile(Path.of("scenarios/equil/network.xml").toAbsolutePath().toString());
-        config.plans().setInputFile(Path.of("scenarios/equil/plans100.xml").toAbsolutePath().toString());
-        config.controller().setLastIteration(0);
-        for(String mode:List.of("car","pt","walk")) config.scoring().getOrCreateModeParams(mode);
-        Path base=temp.resolve("smoke.xml"),output=temp.resolve("raw");
-        new org.matsim.core.config.ConfigWriter(config).write(base.toString());
-        MATSimRunner.main(new String[]{base.toString(),output.toString(),"456","0","0","0","0","0","0"});
-        OutputReader.validateTrips(OutputReader.trips(output),';');
-        assertTrue(Files.exists(output.resolve("output_config.xml")));
-        assertTrue(Files.exists(output.resolve("scorestats.csv")));
-        try(var files=Files.list(output)) {
-            assertFalse(files.anyMatch(p->p.getFileName().toString().matches("output_(plans|network|vehicles|legs).*")));
-        }
-    }
-    @Test void distanceBinsKeepBoundariesAndOriginalTripColumns() throws Exception {
-        Path trips=temp.resolve("output_trips.csv"),summary=temp.resolve("distance.csv");
-        String original="main_mode;traveled_distance;trav_time;extra\ncar;999;1;keep\npt;1000;2;all\nwalk;1000;3;columns\ncar;20000;4;yes\n";
-        Files.writeString(trips,original);
-        OutputReader.summarizeTrips(trips,';',summary);
-        assertEquals(original,Files.readString(trips));
-        try(var reader=Files.newBufferedReader(summary); var csv=org.apache.commons.csv.CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true).build().parse(reader)) {
-            for(var row:csv) if(row.get("lowerMetresInclusive").equals("1000.0") && row.get("mode").equals("pt")) {
-                assertEquals("1",row.get("trips")); assertEquals("2",row.get("binTrips")); assertEquals("0.5",row.get("share"));
-            }
-        }
-    }
     @Test void plotsPreserveMissingAndInfiniteResults() throws Exception {
         Path preview=Files.createDirectories(Path.of("target/calibration-plot-preview"));
         StringBuilder csv=new StringBuilder("simulationId,car,pt,walk,candidateKL\n");
@@ -49,13 +21,7 @@ class CalibrationTest {
         var points=CalibrationPlots.read(preview.resolve("simulation_history.csv"));
         assertEquals(40,points.size()); assertNull(points.get(6).car());
         assertEquals(Double.POSITIVE_INFINITY,points.get(14).kl());
-        Path reference=Files.createDirectories(preview.resolve("reference"));
-        Path first=Files.createDirectories(preview.resolve("simulation-001"));
-        String distances="lowerMetresInclusive,upperMetresExclusive,mode,trips,binTrips,share\n0.0,1000.0,car,1,2,0.5\n0.0,1000.0,pt,1,2,0.5\n1000.0,2000.0,car,0,0,\n";
-        Files.writeString(reference.resolve("mode_share_by_distance.csv"),distances);
-        Files.writeString(first.resolve("mode_share_by_distance.csv"),distances);
         CalibrationPlots.generate(preview,new CalibrationMetrics.Shares(.5,.3,.2),"test-fixture");
-        assertTrue(Files.size(first.resolve("output_figure/mode_share_by_distance.png"))>1000);
         for(String file:List.of("car_mode_share.png","pt_mode_share.png","walk_mode_share.png","kl_divergence.png")) {
             var image=javax.imageio.ImageIO.read(preview.resolve("plots").resolve(file).toFile());
             assertNotNull(image); assertEquals(1200,image.getWidth()); assertEquals(700,image.getHeight());
@@ -81,40 +47,6 @@ class CalibrationTest {
         p.setProperty("baseConfig",base.toString()); p.setProperty("initialOutputDirectory",initial.toString());
         Path file=temp.resolve("test.properties"); try(var writer=Files.newBufferedWriter(file)) { p.store(writer,""); } return new CalibrationConfig(file);
     }
-    @Test void rfChainsEvaluate360CandidatesAndKeepBestRejectedOrAccepted() throws Exception {
-        CalibrationConfig c=config();
-        int[] calls={0};
-        var run=new RandomForestCalibration(c,(id,x)->{
-            calls[0]++;
-            // Initial state accepted, subsequent candidates rejected; proposals must keep starting at initial.
-            var shares=calls[0]%40==1 ? c.observed : new CalibrationMetrics.Shares(.9,.05,.05);
-            return new ABCMCMC.Attempt(shares,0,"SUCCESS","",null);
-        });
-        var history=new java.io.StringWriter(); var chain=new java.io.StringWriter();
-        try(var h=new java.io.BufferedWriter(history); var ch=new java.io.BufferedWriter(chain)) {
-            for(int repetition=1;repetition<=9;repetition++) {
-                var selection=run.search(repetition,h,ch);
-                assertEquals(1,selection.best().id());
-                assertEquals(0,selection.best().evaluation().kl());
-                assertArrayEquals(c.initial,selection.best().parameters());
-            }
-        }
-        assertEquals(360,calls[0]);
-        assertEquals(360,history.toString().lines().count());
-        assertThrows(IllegalArgumentException.class,()->new CalibrationMetrics.Shares(.5,.3,.20000001));
-        assertDoesNotThrow(()->new CalibrationMetrics.Shares(.5,.3,.20000001,2e-8));
-    }
-    @Test void rfPackageUsesSharedContractAndPredictsWithoutNormalization() throws Exception {
-        String model=System.getProperty("rfPackage");
-        org.junit.jupiter.api.Assumptions.assumeTrue(model!=null,"Optional real model package");
-        var observed=new CalibrationMetrics.Shares(.39394840090357863,.39007252407561527,.2159790750208061);
-        try(var forest=new RandomForestRunner(Path.of(model),observed)) {
-            var result=forest.run(1,new double[]{-.19,-.572,-.1,-.19,-.134,-1.15});
-            assertEquals("SUCCESS",result.status());
-            assertTrue(Double.isFinite(CalibrationMetrics.evaluate(observed,result.shares()).kl()));
-        }
-        assertThrows(IllegalArgumentException.class,()->new RandomForestRunner(Path.of(model),new CalibrationMetrics.Shares(.5,.3,.2)));
-    }
     @Test void metrics() {
         var p=new CalibrationMetrics.Shares(.5,.3,.2);
         assertEquals(0,CalibrationMetrics.evaluate(p,p).kl());
@@ -125,9 +57,9 @@ class CalibrationTest {
         assertEquals(0,CalibrationMetrics.evaluate(new CalibrationMetrics.Shares(0,1,0),new CalibrationMetrics.Shares(0,1,0)).kl());
         assertThrows(IllegalArgumentException.class,()->new CalibrationMetrics.Shares(.5,.3,.3));
         assertThrows(IllegalArgumentException.class,()->new CalibrationMetrics.Shares(Double.NaN,0,1));
-        assertFalse(new CalibrationMetrics.Evaluation(p,.0150001,0,0,0).accepted());
-        assertTrue(new CalibrationMetrics.Evaluation(p,.001,.021,0,0).accepted());
-        assertTrue(new CalibrationMetrics.Evaluation(p,.015,.2,.2,.2).accepted());
+        assertFalse(new CalibrationMetrics.Evaluation(p,.0016,0,0,0).accepted());
+        assertFalse(new CalibrationMetrics.Evaluation(p,.001,.021,0,0).accepted());
+        assertTrue(new CalibrationMetrics.Evaluation(p,.0015,.02,.02,.02).accepted());
         assertTrue(Double.isFinite(CalibrationMetrics.evaluate(new CalibrationMetrics.Shares(1,0,0),new CalibrationMetrics.Shares(Double.MIN_VALUE,1,0)).kl()));
     }
     @Test void ambiguousAndEmptyTripsAreRejected() throws Exception {
@@ -194,7 +126,7 @@ class CalibrationTest {
         var independent=new ABCMCMC(c,(id,p)->null);
         var rejectedBest=new ABCMCMC.State(3,c.initial,new CalibrationMetrics.Evaluation(c.observed,.0001,.021,0,0));
         independent.update(worse); independent.update(rejectedBest);
-        assertSame(rejectedBest,independent.current); assertSame(rejectedBest,independent.best); assertSame(rejectedBest,independent.bestAccepted);
+        assertSame(worse,independent.current); assertSame(rejectedBest,independent.best); assertSame(worse,independent.bestAccepted);
     }
     @Test void budgetFailuresRepeatedStatesAndRates() throws Exception {
         var c=config(); Random random=new Random() { int calls; @Override public double nextGaussian() { return calls++<6 ? 100 : 0; } };
@@ -208,7 +140,7 @@ class CalibrationTest {
         assertEquals(2,calls.getFirst()); assertEquals(40,calls.getLast());
         assertTrue(Files.readAllLines(c.output.resolve("simulation_history.csv")).get(1).contains("REUSED_INITIAL"));
         assertTrue(Files.exists(c.initialOutput.resolve("output_trips.csv")));
-        assertTrue(Files.exists(c.output.resolve("simulation-001/archive/output_trips.csv")));
+        assertTrue(Files.exists(c.output.resolve("simulation-001/archive/output_trips.csv.gz")));
     }
     @Test void initialFailureStops() throws Exception {
         var c=config(); Files.writeString(c.initialOutput.resolve("modestats.csv"),"iteration;car;pt;walk\n0;.8;.1;.1\n");
@@ -255,8 +187,8 @@ class CalibrationTest {
         Files.writeString(raw.resolve("output_config.xml"),"<config/>"); Files.writeString(sim.resolve("simulation.log"),"finished");
         Files.createDirectory(raw.resolve("ITERS")); Files.writeString(raw.resolve("ITERS/events.xml"),"large");
         OutputManager.archive(sim,';',1);
-        assertFalse(Files.exists(raw)); assertTrue(Files.exists(sim.resolve("archive/output_trips.csv")));
-        OutputReader.validateTrips(sim.resolve("archive/output_trips.csv"),';');
+        assertFalse(Files.exists(raw)); assertTrue(Files.exists(sim.resolve("archive/output_trips.csv.gz")));
+        OutputReader.validateTrips(sim.resolve("archive/output_trips.csv.gz"),';');
     }
     @Test void extraModesAndArchiveFailurePreserveRaw() throws Exception {
         Path sim=Files.createDirectory(temp.resolve("sim")),raw=Files.createDirectory(sim.resolve("raw"));

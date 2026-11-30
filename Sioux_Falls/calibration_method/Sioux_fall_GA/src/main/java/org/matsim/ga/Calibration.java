@@ -123,8 +123,9 @@ public final class Calibration {
             Path arguments=directory.resolve("java_arguments.txt").toAbsolutePath();
             List<String> encoded=command.subList(1,command.size()).stream().map(s->"\""+s.replace("\\","\\\\").replace("\"","\\\"")+"\"").toList();
             Files.write(arguments,encoded);
+            var launch=new Properties();launch.setProperty("javaExecutable",command.getFirst());launch.setProperty("argumentsFile",arguments.toString());try(var w=Files.newBufferedWriter(directory.resolve("launch_command.properties"))){launch.store(w,"Worker launch");}
             Process process;
-            try {process=new ProcessBuilder(command.getFirst(),"@"+arguments).redirectErrorStream(true).redirectOutput(directory.resolve("execution.log").toFile()).start();}
+            try {process=new ProcessBuilder(command.getFirst(),"@"+arguments).redirectErrorStream(true).redirectOutput(directory.resolve("simulation.log").toFile()).start();}
             catch(IOException e){return new Result(Status.EXTERNAL_TECHNICAL_FAILURE,null,directory,e.toString(),"");}
             int exit;
             try {exit=process.waitFor();}catch(InterruptedException e){process.destroyForcibly();Thread.currentThread().interrupt();throw e;}
@@ -155,3 +156,4 @@ public final class Calibration {
             return new Result(Status.SUCCESS,shares,output,"",archival);
     }
 }
+

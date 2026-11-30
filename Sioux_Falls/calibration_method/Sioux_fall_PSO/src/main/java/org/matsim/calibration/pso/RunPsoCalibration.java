@@ -35,6 +35,7 @@ public final class RunPsoCalibration {
             Path directory = root.resolve("repetition_" + r);
             PsoOutput output = new PsoOutput(directory, r, observed);
             dataset.writeManifest(directory.resolve("observed_manifest.sha256"));
+            SimulationOutputs.distanceShares(reference.resolve("output_trips.csv"), directory.resolve("observed_mode_share_by_distance.csv"));
             try (Writer writer = Files.newBufferedWriter(directory.resolve("experiment.properties"))) {
                 config.store(writer, "PSO seed=" + (1000 + r) + "; MATSim seed=4711; repetition=" + r);
             }

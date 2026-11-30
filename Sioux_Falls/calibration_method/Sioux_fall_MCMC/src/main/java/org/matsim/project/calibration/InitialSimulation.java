@@ -50,6 +50,7 @@ public final class InitialSimulation {
         System.out.println("Observed: "+observed);
         System.out.println("Simulated: "+result.shares());
         System.out.println("KL="+evaluation.kl()+"; threshold="+CalibrationMetrics.KL_LIMIT+"; passed="+evaluation.klSatisfied());
+        System.out.println("Absolute deviations: car="+evaluation.carDeviation()+", pt="+evaluation.ptDeviation()+", walk="+evaluation.walkDeviation()+"; limit="+CalibrationMetrics.DEVIATION_LIMIT+"; passed="+evaluation.deviationsSatisfied());
         System.out.println("INITIAL_STATE="+(evaluation.accepted() ? "ACCEPTED" : "REJECTED"));
         if(!evaluation.accepted()) throw new IllegalStateException("Initial state fails acceptance conditions");
     }

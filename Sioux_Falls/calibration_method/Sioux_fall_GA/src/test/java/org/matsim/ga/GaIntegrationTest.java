@@ -35,15 +35,15 @@ class GaIntegrationTest {
         Path attempt=Files.createDirectory(dir.resolve("attempt"));
         var settings=new Settings(base,new Properties(),base,Path.of("observed_data"),dir,1,101);
         Calibration.Result result=Calibration.matsim(settings).execute(1,0,GENES,1,attempt);
-        assertEquals(Calibration.Status.SUCCESS,result.status(),()->result.reason()+"; see "+attempt.resolve("execution.log"));
+        assertEquals(Calibration.Status.SUCCESS,result.status(),()->result.reason()+"; see "+attempt.resolve("simulation.log"));
         assertEquals("",result.archivalProblem());assertEquals(before,DataFiles.sha256(base));
         assertEquals(new Ga.Shares(1./3,1./3,1./3),result.shares());
-        assertTrue(Files.exists(result.archive().resolve("output_trips.csv.gz")));
-        assertTrue(Files.exists(attempt.resolve("generated_config.xml")));
+        assertTrue(Files.exists(DataFiles.trips(result.archive())));
+        assertFalse(Files.exists(attempt.resolve("generated_config.xml")));
         assertFalse(Files.exists(result.archive().resolve("ITERS")));
-        assertFalse(Files.exists(result.archive().resolve("output_trips.csv.zst")));
-        assertTrue(Files.exists(attempt.resolve("execution.log.gz")));
-        assertFalse(Files.exists(attempt.resolve("execution.log")));
+        assertTrue(Files.exists(result.archive().resolve("mode_share_by_distance.csv")));
+        assertTrue(Files.exists(attempt.resolve("simulation.log.gz")));
+        assertFalse(Files.exists(attempt.resolve("simulation.log")));
         assertTrue(Files.exists(attempt.resolve("retained_outputs.csv")));
         MatsimAdapter.verify(ConfigUtils.loadConfig(result.archive().resolve("output_config.xml").toString()),GENES);
         assertTrue(Double.parseDouble(Files.readString(attempt.resolve("matsim_runtime_seconds.txt")))>0);
@@ -116,3 +116,4 @@ class GaIntegrationTest {
         DataFiles.reference(Path.of("observed_data")).verify(root.resolve("observed_data_manifest.csv"));
     }
 }
+

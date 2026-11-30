@@ -1,4 +1,4 @@
-﻿# Sioux Falls PSO calibration
+# Sioux Falls PSO calibration
 
 Java package: `org.matsim.calibration.pso`.
 
@@ -7,6 +7,18 @@ Run results and build files are not included. Build the JAR before running calib
 ## Required reference data
 
 The `observed_data/` folder contains only a README. Add synthetic reference data before running calibration. Choose files from the observed data based on the target or mode you want to compare.
+Successful attempts, including rejected candidates, retain only `modestats.csv`,
+`scorestats.csv`, compressed or plain `output_trips.csv`, `output_config.xml`, and
+`mode_share_by_distance.csv` inside their `output/` directory. Cleanup runs only
+after final iteration statistics, configuration and the complete trips stream pass
+validation. Failed simulations and validation failures keep all files. Files outside
+`output/`, including `simulation.log`, launch/JVM properties and fallback configuration,
+are never removed. No existing simulation directories are retroactively cleaned.
+Distance bins are [0,1000), [1000,2000), [2000,5000), [5000,10000),
+[10000,20000), [20000,Infinity) metres. Counts and denominators include only car,
+pt and walk; empty bins have blank shares. The same calculation produces
+`observed_mode_share_by_distance.csv` in each repetition without modifying inputs.
+
 Supply `modestats.csv`, `output_trips.csv`, and `output_config.xml` under the repository's
 `observed_data/` directory; also include `traveldistancestats.csv` and `scorestats.csv`
 if available. `observedDirectory` in `pso.properties` selects this read-only input directory.
@@ -116,7 +128,7 @@ base input paths. Output of prior attempts is never an input to later attempts.
 
 ## Output definitions
 
-MATSim PSO creates results under `calibration_results/repetition_N/`. RF PSO writes to the output folder passed as its second argument, such as `calibration/rf-pso-results/`. These result folders are not included and are created when you run calibration.
+MATSim PSO creates results under `calibration_results/repetition_N/`. These result folders are not included and are created when you run calibration.
 
 MATSim PSO output files:
 

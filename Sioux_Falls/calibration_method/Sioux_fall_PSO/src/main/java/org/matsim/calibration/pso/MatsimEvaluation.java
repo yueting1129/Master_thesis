@@ -19,12 +19,16 @@ public final class MatsimEvaluation implements Pso.Objective {
                 "-cp", System.getProperty("java.class.path"), MatsimEvaluation.class.getName(),
                 base.toString(), directory.toAbsolutePath().toString()));
         for (double value : x) command.add(Double.toString(value));
+        Properties launch = new Properties();
+        for (int i = 0; i < command.size(); i++) launch.setProperty("argument." + i, command.get(i));
+        try (var writer = Files.newBufferedWriter(directory.resolve("launch_command.properties"))) { launch.store(writer, "Launch arguments in order"); }
         Process process = new ProcessBuilder(command).redirectErrorStream(true)
-                .redirectOutput(directory.resolve("console.log").toFile()).start();
+                .redirectOutput(directory.resolve("simulation.log").toFile()).start();
         int exit;
         try { exit = process.waitFor(); }
         catch (InterruptedException e) { process.destroyForcibly(); Thread.currentThread().interrupt(); throw e; }
-        if (exit != 0) throw new IllegalStateException("MATSim exit " + exit + "; see " + directory.resolve("console.log"));
+        if (exit != 0) throw new IllegalStateException("MATSim exit " + exit + "; see " + directory.resolve("simulation.log"));
+        SimulationOutputs.finish(directory);
         Path output = directory.resolve("output");
         try (var paths = Files.list(output)) {
             List<Path> files = paths.filter(p -> p.getFileName().toString().equals("modestats.csv")
@@ -53,6 +57,11 @@ public final class MatsimEvaluation implements Pso.Objective {
     public static void main(String[] args) throws Exception {
         if (args.length != 8) throw new IllegalArgumentException("baseConfig attemptDirectory sixParameters");
         Path directory = Path.of(args[1]);
+        Properties jvm = new Properties();
+        var arguments = java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments();
+        for (int i = 0; i < arguments.size(); i++) jvm.setProperty("argument." + i, arguments.get(i));
+        jvm.setProperty("java.version", System.getProperty("java.version"));
+        try (var writer = Files.newBufferedWriter(directory.resolve("actual_jvm_arguments.properties"))) { jvm.store(writer, "Actual JVM arguments"); }
         double[] x = new double[Pso.DIM];
         for (int j = 0; j < Pso.DIM; j++) x[j] = Double.parseDouble(args[j + 2]);
         Config config = configuration(Path.of(args[0]), directory.resolve("output"), x);

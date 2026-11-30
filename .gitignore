@@ -53,3 +53,18 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# MATSim compiled JAR
+matsim-example-project-0.0.1-SNAPSHOT.jar
+
+# Java build files
+target/
+*.class
+
+# IDE files
+.idea/
+*.iml
+
+# Simulation outputs
+simulation_output*/
+ITERS/

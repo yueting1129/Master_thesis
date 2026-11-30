@@ -54,7 +54,7 @@ public final class RunGa {
         Files.createDirectory(out); // Common experiment directory must already have been prepared.
         ExecutionEnvironment.record(out.resolve("runtime_environment.properties"));
         DataFiles.Reference reference;
-        try {reference=DataFiles.reference(settings.observed());reference.verify(out.getParent().resolve("observed_data_manifest.csv"));reference.writeManifest(out.resolve("observed_data_manifest.csv"));}
+        try {reference=DataFiles.reference(settings.observed());reference.verify(out.getParent().resolve("observed_data_manifest.csv"));reference.writeManifest(out.resolve("observed_data_manifest.csv"));OutputRetention.distanceShares(reference.tripFile(),out.resolve("observed_mode_share_by_distance.csv"));}
         catch(Exception e){failure(out,e);throw e;}
         try(var writer=Files.newBufferedWriter(out.resolve("run_settings.properties"))){settings.values().store(writer,"Validated fixed experimental settings");}
         for(var e:reference.manifest())if(e.get(5).equals("UNAVAILABLE"))Files.writeString(out.resolve("calibration.log"),"Optional reference unavailable: "+e.get(0)+"\n",StandardOpenOption.CREATE,StandardOpenOption.APPEND);
@@ -76,3 +76,4 @@ public final class RunGa {
         }
     }
 }
+

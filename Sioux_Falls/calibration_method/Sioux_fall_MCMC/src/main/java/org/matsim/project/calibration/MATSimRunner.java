@@ -32,13 +32,6 @@ public final class MATSimRunner implements ABCMCMC.Simulator {
         modes.get("pt").setMarginalUtilityOfTraveling(values[3]); modes.get("pt").setConstant(values[4]);
         modes.get("walk").setMarginalUtilityOfTraveling(values[5]);
         config.global().setRandomSeed(seed); config.controller().setOutputDirectory(output.toString());
-        config.controller().setWriteEventsInterval(0);
-        config.controller().setWritePlansInterval(0);
-        config.controller().setWriteEventsUntilIteration(-1);
-        config.controller().setWritePlansUntilIteration(-1);
-        config.controller().setWriteSnapshotsInterval(0);
-        config.controller().setWriteTripsInterval(Math.max(1,config.controller().getLastIteration()));
-        config.scoring().setWriteExperiencedPlans(false);
     }
     public ABCMCMC.Attempt run(int id,double[] values) {
         Path directory=settings.output.resolve(String.format(Locale.ROOT,"simulation-%03d",id));
@@ -47,14 +40,13 @@ public final class MATSimRunner implements ABCMCMC.Simulator {
             Files.createDirectory(directory);
             Path raw=directory.resolve("raw");
             List<String> command=command(settings,raw,values);
-            long matsimStarted=System.nanoTime();
+            writeArguments(directory.resolve("launch_command.properties"),"argument",command);
             process=new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(directory.resolve("simulation.log").toFile()).start();
             int exit=process.waitFor();
-            Files.writeString(directory.resolve("runtime.csv"),"matsimRuntimeSeconds\n"+seconds(matsimStarted)+"\n");
             if(exit!=0) throw new java.io.IOException("MATSim exited with code "+exit);
             verifyAppliedConfig(ConfigUtils.loadConfig(OutputReader.find(raw,"output_config.xml").toString()),values,settings.matsimSeed,raw);
             var shares=OutputReader.read(OutputReader.find(raw,"modestats.csv"),delimiter,lastIteration);
-            OutputReader.summarizeTrips(OutputReader.trips(raw),delimiter,directory.resolve("mode_share_by_distance.csv"));
+            OutputReader.validateTrips(OutputReader.trips(raw),delimiter);
             return new ABCMCMC.Attempt(shares,seconds(started),"SUCCESS","",directory);
         } catch(Exception e) {
             if(e instanceof InterruptedException) { if(process!=null) process.destroyForcibly(); Thread.currentThread().interrupt(); }
@@ -92,30 +84,12 @@ public final class MATSimRunner implements ABCMCMC.Simulator {
         Path output=Path.of(args[1]);
         if(Files.exists(output)) throw new IllegalArgumentException("Output already exists: "+output);
         // Runtime input arguments include JVM options injected through the environment.
+        writeArguments(output.getParent().resolve("actual_jvm_arguments.properties"),"jvmArgument",
+                java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments());
         Config config=ConfigUtils.loadConfig(args[0]);
         double[] values=new double[6]; for(int i=0;i<6;i++) values[i]=Double.parseDouble(args[i+3]);
         configure(config,values,Long.parseLong(args[2]),output);
-        Controler controller=new Controler(config);
-        controller.addOverridingModule(new org.matsim.core.controler.AbstractModule() {
-            @Override public void install() {
-                bind(org.matsim.core.controler.corelisteners.DumpDataAtEnd.class).to(CompactDump.class);
-            }
-        });
-        controller.run();
-    }
-    /** Only export the config needed for verification and move the final, complete trips. */
-    public static final class CompactDump implements org.matsim.core.controler.corelisteners.DumpDataAtEnd,
-            org.matsim.core.controler.listener.ShutdownListener {
-        @com.google.inject.Inject Config config;
-        @com.google.inject.Inject org.matsim.core.controler.OutputDirectoryHierarchy io;
-        @Override public void notifyShutdown(org.matsim.core.controler.events.ShutdownEvent event) {
-            if(event.isUnexpected()) return;
-            new ConfigWriter(config).write(io.getOutputFilename(Controler.DefaultFiles.config,
-                    org.matsim.core.config.groups.ControllerConfigGroup.CompressionType.none));
-            try {
-                Files.move(Path.of(io.getIterationFilename(event.getIteration(),Controler.DefaultFiles.tripscsv)),
-                        Path.of(io.getOutputFilename(Controler.DefaultFiles.tripscsv)));
-            } catch(java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
-        }
+        new ConfigWriter(config).write(output.getParent().resolve("generated_config.xml").toString());
+        new Controler(config).run();
     }
 }

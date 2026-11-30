@@ -1,7 +1,7 @@
 package org.matsim.project.calibration;
 
 public final class CalibrationMetrics {
-    public static final double KL_LIMIT = 0.015, DEVIATION_LIMIT = 0.02;
+    public static final double KL_LIMIT = 0.015;
     private CalibrationMetrics() { }
     public record Shares(double car, double pt, double walk, double sumTolerance) {
         public Shares(double car, double pt, double walk) { this(car,pt,walk,1e-9); }
@@ -17,8 +17,8 @@ public final class CalibrationMetrics {
     public record Evaluation(Shares shares, double kl, double carDeviation, double ptDeviation, double walkDeviation) {
         public double maxDeviation() { return Math.max(carDeviation, Math.max(ptDeviation, walkDeviation)); }
         public boolean klSatisfied() { return kl <= KL_LIMIT; }
-        public boolean deviationsSatisfied() { return maxDeviation() <= DEVIATION_LIMIT; }
-        public boolean accepted() { return klSatisfied() && deviationsSatisfied(); }
+
+        public boolean accepted() { return klSatisfied(); }
     }
     public static Evaluation evaluate(Shares observed, Shares simulated) {
         double kl = 0;

@@ -20,6 +20,7 @@ public final class DataFiles {
         Files.writeString(file,String.join(",",cells)+"\n",StandardCharsets.UTF_8,StandardOpenOption.CREATE,StandardOpenOption.APPEND);
     }
     public static Reader reader(Path file) throws IOException {
+        if(file.toString().endsWith(".zst"))return org.matsim.core.utils.io.IOUtils.getBufferedReader(file.toString());
         InputStream in=Files.newInputStream(file);
         try { if(file.toString().endsWith(".gz"))in=new GZIPInputStream(in); return new BufferedReader(new InputStreamReader(in,StandardCharsets.UTF_8)); }
         catch(IOException e) { in.close(); throw e; }
@@ -69,6 +70,7 @@ public final class DataFiles {
     }
     public static Path trips(Path dir) throws IOException {
         Path plain=dir.resolve("output_trips.csv");if(Files.exists(plain))return plain;
+        Path zstd=dir.resolve("output_trips.csv.zst");if(Files.exists(zstd))return zstd;
         Path gzip=dir.resolve("output_trips.csv.gz");if(Files.exists(gzip))return gzip;
         throw new IOException("Missing output_trips.csv or output_trips.csv.gz in "+dir);
     }
@@ -154,3 +156,4 @@ public final class DataFiles {
         return new Reference(directory.toRealPath(),trip.toRealPath(),target,entries);
     }
 }
+

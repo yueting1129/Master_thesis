@@ -42,34 +42,15 @@ public final class OutputReader {
         }
     }
     public static void validateTrips(Path path, char delimiter) throws IOException {
-        summarizeTrips(path,delimiter,null);
-    }
-    /** Distance in metres; proportions are within each distance bin, across all modes. */
-    public static void summarizeTrips(Path path,char delimiter,Path output) throws IOException {
-        double[] edges={0,1000,2000,5000,10000,20000,Double.POSITIVE_INFINITY};
-        Map<String,long[]> counts=new TreeMap<>();
         try(var input=reader(path); var csv=CSVFormat.DEFAULT.builder().setDelimiter(delimiter).setHeader().setSkipHeaderRecord(true).build().parse(input)) {
             if(!csv.getHeaderNames().containsAll(List.of("main_mode","traveled_distance","trav_time"))) throw new IOException("Missing required trip columns: "+csv.getHeaderNames());
             // Read through EOF: detects truncated GZIP data and malformed records before cleanup.
             long count=0;
             for(var row:csv) {
                 if(!row.isConsistent()) throw new IOException("Malformed trip row "+row.getRecordNumber());
-                if(output!=null) {
-                    double distance=Double.parseDouble(row.get("traveled_distance"));
-                    if(!Double.isFinite(distance) || distance<0) throw new IOException("Invalid trip distance at row "+row.getRecordNumber());
-                    int bin=0; while(distance>=edges[bin+1]) bin++;
-                    counts.computeIfAbsent(row.get("main_mode"),k->new long[edges.length-1])[bin]++;
-                }
                 count++;
             }
             if(count==0) throw new IOException("Trip output contains no trips: "+path);
-        }
-        if(output!=null) try(var writer=Files.newBufferedWriter(output)) {
-            ResultManager.row(writer,List.of("lowerMetresInclusive","upperMetresExclusive","mode","trips","binTrips","share"));
-            for(int bin=0;bin<edges.length-1;bin++) {
-                long total=0; for(long[] values:counts.values()) total+=values[bin];
-                for(var entry:counts.entrySet()) ResultManager.row(writer,List.of(edges[bin],edges[bin+1],entry.getKey(),entry.getValue()[bin],total,total==0 ? "" : (double)entry.getValue()[bin]/total));
-            }
         }
     }
 }

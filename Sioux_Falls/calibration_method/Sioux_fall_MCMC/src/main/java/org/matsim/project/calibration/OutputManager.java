@@ -22,30 +22,39 @@ public final class OutputManager {
         catch(IOException e) { input.close(); throw e; }
     }
     private static void digest(InputStream in,MessageDigest md) throws IOException { byte[] buffer=new byte[65536]; int n; while((n=in.read(buffer))!=-1) md.update(buffer,0,n); }
-    private static List<Path> retained(Path source) throws IOException {
-        List<Path> files=new ArrayList<>(List.of(OutputReader.find(source,"modestats.csv"),OutputReader.trips(source)));
-        try(var paths=Files.list(source)) {
-            paths.filter(Files::isRegularFile).filter(p->p.getFileName().toString().matches("(?:.*\\.)?(scorestats\\.csv|stopwatch\\.(?:txt|csv)|(?:modestats|scorestats|stopwatch)\\.png)")).forEach(files::add);
-        }
-        return files;
-    }
     public static void archiveInitial(Path source,Path destination) throws Exception {
         Files.createDirectory(destination);
         Path archive=Files.createDirectory(destination.resolve("archive"));
-        for(Path input:retained(source)) copyVerified(input,archive.resolve(input.getFileName()),false);
+        for(Path input:List.of(OutputReader.find(source,"modestats.csv"),OutputReader.find(source,"output_config.xml"),OutputReader.trips(source))) {
+            String name=input.getFileName().toString();
+            boolean compress=name.endsWith("trips.csv") || name.endsWith("trips.csv.zst");
+            if(name.endsWith(".zst")) name=name.substring(0,name.length()-4);
+            copyVerified(input,archive.resolve(name+(compress?".gz":"")),compress);
+        }
         Files.writeString(destination.resolve("import_source.txt"),source.toAbsolutePath()+System.lineSeparator(),StandardOpenOption.CREATE_NEW);
+        // This path intentionally has no cleanup: the source belongs to the user.
     }
     public static void archive(Path simulation,char delimiter,int finalIteration) throws Exception {
         Path raw=simulation.resolve("raw"), archive=simulation.resolve("archive");
         if(Files.isSymbolicLink(raw) || !raw.toRealPath().startsWith(simulation.toRealPath())) throw new IOException("Unsafe output path");
+        // Reject all links before copying or deleting; never traverse shared resources.
         Path realRaw=raw.toRealPath();
         try(var paths=Files.walk(raw)) { for(Path p:paths.toList()) if(Files.isSymbolicLink(p) || !p.toRealPath().startsWith(realRaw)) throw new IOException("Link or escaping path in output: "+p); }
-        // Validate before moving. Renames preserve every byte without compression or duplicate reads.
-        OutputReader.read(OutputReader.find(raw,"modestats.csv"),delimiter,finalIteration);
-        List<Path> retained=retained(raw);
+        List<Path> retained=new ArrayList<>(List.of(OutputReader.find(raw,"modestats.csv"),OutputReader.trips(raw),OutputReader.find(raw,"output_config.xml")));
+        try(var paths=Files.list(raw)) {
+            paths.filter(Files::isRegularFile).filter(p->p.getFileName().toString().matches("(?:.*\\.)?(scorestats\\.csv|traveldistancestats\\.csv|stopwatch\\.(?:txt|csv)|.*\\.log|.*log.*\\.txt(?:\\.gz)?)")).forEach(retained::add);
+        }
         Files.createDirectory(archive);
-        for(Path source:retained) Files.move(source,archive.resolve(source.getFileName()));
+        for(Path source:retained) {
+            String name=source.getFileName().toString(); boolean compress=!name.endsWith(".gz") && !name.endsWith("modestats.csv") && !name.endsWith("config.xml");
+            if(name.endsWith(".zst")) name=name.substring(0,name.length()-4);
+            copyVerified(source,archive.resolve(name+(compress?".gz":"")),compress);
+        }
+        copyVerified(simulation.resolve("simulation.log"),archive.resolve("simulation.log.gz"),true);
+        OutputReader.read(OutputReader.find(archive,"modestats.csv"),delimiter,finalIteration);
+        OutputReader.validateTrips(OutputReader.trips(archive),delimiter);
+        // Only this newly created simulation's raw tree is eligible for deletion.
         try(var paths=Files.walk(raw)) { for(Path path:paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path); }
-        Files.deleteIfExists(simulation.resolve("simulation.log"));
+        Files.delete(simulation.resolve("simulation.log"));
     }
 }
