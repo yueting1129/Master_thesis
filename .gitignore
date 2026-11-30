@@ -1,0 +1,55 @@
+# Java build files
+target/
+*.class
+matsim-example-project-0.0.1-SNAPSHOT.jar
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.settings/
+.classpath
+.project
+
+# MATSim simulation outputs
+simulation_output*/
+simulation-*/
+ITERS/
+
+# Calibration results
+rejection_results/
+calibration_results/
+pso_results/
+ga_results/
+
+# Log files
+*.log
+*.log.gz
+
+# Backup and temporary files
+*.bak
+*.tmp
+*.old
+*.swp
+backup/
+backups/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Credentials and sensitive files
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+
+# Python environment and cache
+__pycache__/
+*.pyc
+.venv/
+venv/

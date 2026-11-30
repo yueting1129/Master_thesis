@@ -1,0 +1,28 @@
+# Java build files
+target/
+*.class
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# Simulation results
+rejection_results/
+simulation_output*/
+simulation-*/
+ITERS/
+
+# Logs and archives
+*.log
+*.zip
+*.tar.gz
+
+# Temporary files
+*.tmp
+
+# Credentials
+.env
+*.pem
+*.key
+

@@ -1,0 +1,28 @@
+# REQUIRED: fill every blank; no experimental values are inferred.
+# Paths are relative to this properties file. Use / in Windows paths.
+repetitionId=
+calibrationSeed=
+proposalScale=0.2
+observed.car=0.39394840090357863
+observed.pt=0.39007252407561527
+observed.walk=0.2159790750208061
+waitingPt.lower=-0.5
+waitingPt.upper=0
+waitingPt.initial=-0.19
+constant.car.lower=-1
+constant.car.upper=1
+constant.car.initial=-0.572
+marginalUtilityOfTraveling_util_hr.car.lower=-1
+marginalUtilityOfTraveling_util_hr.car.upper=0
+marginalUtilityOfTraveling_util_hr.car.initial=-0.1
+marginalUtilityOfTraveling_util_hr.pt.lower=-0.5
+marginalUtilityOfTraveling_util_hr.pt.upper=0
+marginalUtilityOfTraveling_util_hr.pt.initial=-0.19
+constant.pt.lower=-0.5
+constant.pt.upper=0.5
+constant.pt.initial=-0.134
+marginalUtilityOfTraveling_util_hr.walk.lower=-1.5
+marginalUtilityOfTraveling_util_hr.walk.upper=0
+marginalUtilityOfTraveling_util_hr.walk.initial=-1.15
+randomForestPackage=../../Random_Forest/dist/rf-calibration-1.0.0
+outputDirectory=../output/rf
