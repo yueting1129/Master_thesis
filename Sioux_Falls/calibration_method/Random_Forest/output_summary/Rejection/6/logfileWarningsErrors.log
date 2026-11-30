@@ -1,0 +1,47 @@
+2026-11-28T01:16:31,539  WARN XY2LinksForFacilities:51 There is no link for at least a facility. Assigning links for such facilities from coords.
+2026-11-28T01:16:31,539  WARN XY2LinksForFacilities:52  This message given only once.
+2026-11-28T01:16:31,608  WARN PrepareForSimImpl:273 'usePersonIdForMissingVehicleId' is deprecated. It will be removed soon. Use
+2026-11-28T01:16:31,609  WARN PrepareForSimImpl:274 		config.qsim().setUsePersonIdForMissingVehicleId( false );
+2026-11-28T01:16:31,609  WARN PrepareForSimImpl:275 in code, and 
+2026-11-28T01:16:31,609  WARN PrepareForSimImpl:276 	<module name="qsim" >
+2026-11-28T01:16:31,609  WARN PrepareForSimImpl:277 		<param name="usePersonIdForMissingVehicleId" value="false" />
+2026-11-28T01:16:31,609  WARN PrepareForSimImpl:278 in the config xml.
+2026-11-28T01:16:40,743  WARN ExpBetaPlanChanger:102 Would make sense to revise this once more.  See comments in code.  kai, nov08
+2026-11-28T01:55:41,971 ERROR DumpDataAtEndImpl:228 writing output experienced plans did not work; probably parameters were such that they were not generated in the final iteration
+java.nio.file.NoSuchFileException: /home/ecs-user/Sioux_fall_ABC-Rejection/rejection_results/6/simulation-044/raw/ITERS/it.400/400.experienced_plans.xml.zst
+	at java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+	at java.base/sun.nio.fs.UnixFileSystem.copy(UnixFileSystem.java:960)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.copy(UnixFileSystemProvider.java:280)
+	at java.base/java.nio.file.Files.copy(Files.java:1192)
+	at org.matsim.core.utils.io.IOUtils.copyFile(IOUtils.java:567)
+	at org.matsim.core.controler.corelisteners.DumpDataAtEndImpl.dumpExperiencedPlans(DumpDataAtEndImpl.java:225)
+	at org.matsim.core.controler.corelisteners.DumpDataAtEndImpl.notifyShutdown(DumpDataAtEndImpl.java:151)
+	at org.matsim.core.controler.ControllerListenerManagerImpl.fireControllerShutdownEvent(ControllerListenerManagerImpl.java:156)
+	at org.matsim.core.controler.AbstractController$1.shutdown(AbstractController.java:89)
+	at org.matsim.core.controler.MatsimRuntimeModifications.run(MatsimRuntimeModifications.java:89)
+	at org.matsim.core.controler.MatsimRuntimeModifications.run(MatsimRuntimeModifications.java:54)
+	at org.matsim.core.controler.AbstractController.run(AbstractController.java:92)
+	at org.matsim.core.controler.NewControler.run(NewControler.java:86)
+	at org.matsim.core.controler.Controler.run(Controler.java:284)
+	at org.matsim.project.calibration.MATSimRunner.main(MATSimRunner.java:98)
+2026-11-28T01:55:41,973 ERROR DumpDataAtEndImpl:240 writing output experienced plans did not work; probably parameters were such that they were not generated in the final iteration
+java.nio.file.NoSuchFileException: /home/ecs-user/Sioux_fall_ABC-Rejection/rejection_results/6/simulation-044/raw/ITERS/it.400/400.experienced_plans_scores.txt.zst
+	at java.base/sun.nio.fs.UnixException.translateToIOException(UnixException.java:92)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:106)
+	at java.base/sun.nio.fs.UnixException.rethrowAsIOException(UnixException.java:111)
+	at java.base/sun.nio.fs.UnixFileSystem.copy(UnixFileSystem.java:960)
+	at java.base/sun.nio.fs.UnixFileSystemProvider.copy(UnixFileSystemProvider.java:280)
+	at java.base/java.nio.file.Files.copy(Files.java:1192)
+	at org.matsim.core.utils.io.IOUtils.copyFile(IOUtils.java:567)
+	at org.matsim.core.controler.corelisteners.DumpDataAtEndImpl.dumpExperiencedPartialScores(DumpDataAtEndImpl.java:237)
+	at org.matsim.core.controler.corelisteners.DumpDataAtEndImpl.notifyShutdown(DumpDataAtEndImpl.java:152)
+	at org.matsim.core.controler.ControllerListenerManagerImpl.fireControllerShutdownEvent(ControllerListenerManagerImpl.java:156)
+	at org.matsim.core.controler.AbstractController$1.shutdown(AbstractController.java:89)
+	at org.matsim.core.controler.MatsimRuntimeModifications.run(MatsimRuntimeModifications.java:89)
+	at org.matsim.core.controler.MatsimRuntimeModifications.run(MatsimRuntimeModifications.java:54)
+	at org.matsim.core.controler.AbstractController.run(AbstractController.java:92)
+	at org.matsim.core.controler.NewControler.run(NewControler.java:86)
+	at org.matsim.core.controler.Controler.run(Controler.java:284)
+	at org.matsim.project.calibration.MATSimRunner.main(MATSimRunner.java:98)

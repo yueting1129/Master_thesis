@@ -1,0 +1,1 @@
+﻿PASS: packaged model load, adapter parity, KL, shares, input validation and four concurrent workers.

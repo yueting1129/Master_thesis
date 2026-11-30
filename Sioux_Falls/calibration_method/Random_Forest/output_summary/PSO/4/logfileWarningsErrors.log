@@ -1,0 +1,19 @@
+2026-11-27T16:39:58,390  WARN XY2LinksForFacilities:51 There is no link for at least a facility. Assigning links for such facilities from coords.
+2026-11-27T16:39:58,390  WARN XY2LinksForFacilities:52  This message given only once.
+2026-11-27T16:39:58,439  WARN PrepareForSimImpl:273 'usePersonIdForMissingVehicleId' is deprecated. It will be removed soon. Use
+2026-11-27T16:39:58,439  WARN PrepareForSimImpl:274 		config.qsim().setUsePersonIdForMissingVehicleId( false );
+2026-11-27T16:39:58,439  WARN PrepareForSimImpl:275 in code, and 
+2026-11-27T16:39:58,439  WARN PrepareForSimImpl:276 	<module name="qsim" >
+2026-11-27T16:39:58,439  WARN PrepareForSimImpl:277 		<param name="usePersonIdForMissingVehicleId" value="false" />
+2026-11-27T16:39:58,439  WARN PrepareForSimImpl:278 in the config xml.
+2026-11-27T16:40:09,946  WARN ExperiencedPlansServiceImpl:100 agentsRecords.size=84110
+2026-11-27T16:40:10,067  WARN ObjectAttributesConverter:96 No AttributeConverter found for class org.matsim.api.core.v01.Id$IdImpl. Not all attribute values can be converted.
+2026-11-27T16:40:12,650  WARN ExpBetaPlanChanger:102 Would make sense to revise this once more.  See comments in code.  kai, nov08
+2026-11-27T16:51:59,815  WARN ExperiencedPlansServiceImpl:100 agentsRecords.size=84110
+2026-11-27T16:51:59,935  WARN ObjectAttributesConverter:96 No AttributeConverter found for class org.matsim.api.core.v01.Id$IdImpl. Not all attribute values can be converted.
+2026-11-27T17:03:46,721  WARN ExperiencedPlansServiceImpl:100 agentsRecords.size=84110
+2026-11-27T17:03:46,802  WARN ObjectAttributesConverter:96 No AttributeConverter found for class org.matsim.api.core.v01.Id$IdImpl. Not all attribute values can be converted.
+2026-11-27T17:16:22,837  WARN ExperiencedPlansServiceImpl:100 agentsRecords.size=84110
+2026-11-27T17:16:22,932  WARN ObjectAttributesConverter:96 No AttributeConverter found for class org.matsim.api.core.v01.Id$IdImpl. Not all attribute values can be converted.
+2026-11-27T17:29:10,155  WARN ExperiencedPlansServiceImpl:100 agentsRecords.size=84110
+2026-11-27T17:29:10,255  WARN ObjectAttributesConverter:96 No AttributeConverter found for class org.matsim.api.core.v01.Id$IdImpl. Not all attribute values can be converted.

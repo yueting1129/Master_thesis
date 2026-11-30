@@ -1,0 +1,7 @@
+﻿"input_position","feature","minimum","maximum"
+"1","waitingPt","-0.499170204","-0.000818"
+"2","constant.car","-0.997776639","0.994316554"
+"3","marginalUtilityOfTraveling_util_hr.car","-0.997059013","-3.07E-05"
+"4","marginalUtilityOfTraveling_util_hr.pt","-0.499021448","-0.000224"
+"5","constant.pt","-0.49914921","0.497628421"
+"6","marginalUtilityOfTraveling_util_hr.walk","-1.499873936","-0.001515333"
